@@ -14,6 +14,7 @@
 - Undo/Redo（編集履歴管理）
 - キーボードショートカット
 - コマンドパレット（一括編集などの便利な操作）
+- スコープタグ（`<soft>`や`<whisper>`など）の付け外し、入力補完、閉じ忘れなどの警告
 
 **🎙️ 音声合成**
 
@@ -48,6 +49,9 @@
 > # サーバーの起動
 > uv run --no-sync python -m irodori_openai_tts
 > ```
+>
+> スコープタグを使用するには、Irodori-TTS v5に対応したバージョンのサーバーとモデルが必要です。
+> v5に対応したサーバーでは、v4以前のモデルは使用できません。以前のバージョンから更新した場合は、サーバーの`.env`の`IRODORI_HF_CHECKPOINT`を確認してください。
 
 ### 2. インストール
 
@@ -108,6 +112,7 @@ task run
 | `Ctrl + Shift + ↑` | 台詞の編集フィールド     | 台詞の位置を上に移動 |
 | `Ctrl + Shift + ↓` | 台詞の編集フィールド     | 台詞の位置を下に移動 |
 | `Ctrl + Enter`     | 台詞のテキストフィールド | 台詞の音声合成       |
+| `Alt + T`          | 台詞のテキストフィールド | タグのメニューを開く |
 
 ※Monaco Editor（コードエディタ）をフォーカスしている場合、Monaco Editorのショートカットが優先される。
 
@@ -123,17 +128,42 @@ words:
 
 # 台詞の定義
 lines:
-  - voice: ボイスID
+  - voice: none # ボイスID（noneの場合は参照音声なし）
     text: こんにちは。サンプルです。
+
+  # スコープタグを使用した例
+  - voice: none
+    text: <whisper>ここだけの話、</whisper>これは<emphasis>絶対に</emphasis>秘密だよ。
 
   # すべてのプロパティを記述した例
   - id: a0de79d-3f5f-4a00-ba26-4d04847e112a # 自動生成される台詞ID
-    voice: ボイスID
+    voice: none
     text: 台詞テキスト
     speed: 1.2 # 速度 (0.3～4.0)
     seed: 42 # 音声合成のシード値 (デフォルトは -1 でランダム)
     file: a0de79d-3f5f-4a00-ba26-4d04847e112a.wav # 生成された音声ファイルのパス
 ```
+
+## 🏷️ スコープタグ
+
+Irodori-TTS v5では、台詞テキストの一部または全体をタグで囲むと、その範囲の話し方を変えられる。
+
+| タグ         | 効果                 | 囲む範囲の目安         |
+| :----------- | :------------------- | :--------------------- |
+| `<soft>`     | やわらかく静かな声   | 台詞全体、文           |
+| `<whisper>`  | ささやき声           | 台詞全体、文、語句     |
+| `<slow>`     | ゆっくり             | 台詞全体、単語、語句   |
+| `<fast>`     | 速く                 | 節、文                 |
+| `<forceful>` | 力強く、大きな声     | 節、文                 |
+| `<emphasis>` | 語句を強調           | 単語、短い語句         |
+| `<stress>`   | 単語に強いアクセント | 単語                   |
+
+- 台詞のテキストフィールドで範囲を選択し、タグのボタンまたは`Alt + T`でメニューを開いてタグを選ぶ。範囲を選択していない場合は、台詞全体が対象になる。適用済みのタグを選ぶと外れる。
+- コードエディタでは、`<`を入力するとタグの候補が表示される。
+- タグは入れ子にできる（例: `<soft><slow>おやすみ</slow></soft>`）。
+- 読み替え辞書による置換は、タグの中の台詞には適用されるが、タグそのものには適用されない。`[sharp gasp]`のような自由記述タグも同様。
+
+タグの詳細は、Irodori-TTSの[Inference and control guide](https://github.com/Aratako/Irodori-TTS/blob/main/docs/inference.md#tags)を参照すること。
 
 ---
 
@@ -224,6 +254,8 @@ flowchart LR
     │   │   ├── lines-editor.tsx       # 台詞行の編集
     │   │   ├── log-viewer.tsx         # ログメッセージの表示
     │   │   ├── main-tabs.tsx          # メインのタブ
+    │   │   ├── scoped-tag-menu.tsx    # 台詞テキストにスコープタグを付け外しするメニュー
+    │   │   ├── selection-preserving-input.tsx # フォーカスが外れても選択範囲を維持する入力欄
     │   │   ├── words-editor.tsx       # 読み替え辞書の編集
     │   │   └── yaml-editor.tsx        # Monaco Editorを使用した台本（YAML）の直接編集
     │   ├── api/                       # Web APIのエンドポイント
@@ -248,6 +280,7 @@ flowchart LR
     │   ├── api.server.ts              # TTSなどのWeb APIを呼び出す関数（server-only）
     │   ├── env.server.ts              # 環境変数の取得（server-only）
     │   ├── schemas.ts                 # スキーマ定義
+    │   ├── speech-tags.ts             # Irodori-TTS v5のタグの定義と解析・編集
     │   ├── utils.client.ts            # 共通処理（client-only）
     │   ├── utils.server.ts            # 共通処理（server-only）
     │   └── utils.ts                   # 共通処理

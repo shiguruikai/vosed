@@ -37,6 +37,8 @@
     │   │   ├── lines-editor.tsx       # 台詞行の編集
     │   │   ├── log-viewer.tsx         # ログメッセージの表示
     │   │   ├── main-tabs.tsx          # メインのタブ
+    │   │   ├── scoped-tag-menu.tsx    # 台詞テキストにスコープタグを付け外しするメニュー
+    │   │   ├── selection-preserving-input.tsx # フォーカスが外れても選択範囲を維持する入力欄
     │   │   ├── words-editor.tsx       # 読み替え辞書の編集
     │   │   └── yaml-editor.tsx        # Monaco Editorを使用した台本（YAML）の直接編集
     │   ├── api/                       # Web APIのエンドポイント
@@ -61,6 +63,7 @@
     │   ├── api.server.ts              # TTSなどのWeb APIを呼び出す関数（server-only）
     │   ├── env.server.ts              # 環境変数の取得（server-only）
     │   ├── schemas.ts                 # スキーマ定義
+    │   ├── speech-tags.ts             # Irodori-TTS v5のタグの定義と解析・編集
     │   ├── utils.client.ts            # 共通処理（client-only）
     │   ├── utils.server.ts            # 共通処理（server-only）
     │   └── utils.ts                   # 共通処理

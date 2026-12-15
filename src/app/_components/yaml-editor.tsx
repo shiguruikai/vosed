@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { Input } from '@/components/ui/input';
+import { SCOPED_TAGS } from '@/lib/speech-tags';
 import { cn } from '@/lib/utils';
 import { saveAsYamlFile } from '@/lib/utils.client';
 import { useLogs } from '@/stores/logs-store';
@@ -30,7 +31,7 @@ export function YamlEditor() {
     editorRef.current.setValue(useScriptStore.getState().getYaml());
   }, [script]);
 
-  const handleEditorDidMount: EditorProps['onMount'] = (editor) => {
+  const handleEditorDidMount: EditorProps['onMount'] = (editor, monaco) => {
     editorRef.current = editor;
 
     // 初期値をセット
@@ -90,8 +91,38 @@ export function YamlEditor() {
     domNode.addEventListener('dragleave', handleDragLeave);
     domNode.addEventListener('drop', handleDrop);
 
+    // スコープタグの入力補完
+    const completionProvider = monaco.languages.registerCompletionItemProvider('yaml', {
+      triggerCharacters: ['<'],
+      provideCompletionItems: (
+        model: { getLineContent: (lineNumber: number) => string },
+        position: { lineNumber: number; column: number },
+      ) => {
+        const textBeforeCursor = model.getLineContent(position.lineNumber).slice(0, position.column - 1);
+        const prefix = textBeforeCursor.match(/<[a-z]*$/)?.[0];
+        if (!prefix) return { suggestions: [] };
+
+        return {
+          suggestions: SCOPED_TAGS.map(({ name, description }, index) => ({
+            label: { label: `<${name}>`, description },
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            insertText: `<${name}>$0</${name}>`,
+            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+            sortText: String(index),
+            range: {
+              startLineNumber: position.lineNumber,
+              startColumn: position.column - prefix.length,
+              endLineNumber: position.lineNumber,
+              endColumn: position.column,
+            },
+          })),
+        };
+      },
+    });
+
     // コンポーネント破棄時のクリーンアップ
     editor.onDidDispose(() => {
+      completionProvider.dispose();
       domNode.removeEventListener('dragover', handleDragOver);
       domNode.removeEventListener('dragenter', handleDragEnter);
       domNode.removeEventListener('dragleave', handleDragLeave);

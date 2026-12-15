@@ -7,6 +7,7 @@ import path from 'node:path';
 
 import { getSettings } from '@/lib/env.server';
 import { Line, NormalizedLine, Word } from '@/lib/schemas';
+import { removeScopedTags, TAG_PATTERN_SOURCE } from '@/lib/speech-tags';
 import { isNodeError } from '@/lib/utils.server';
 
 import { fetchTTS } from '../../../../lib/api.server';
@@ -25,16 +26,21 @@ export function normalizeLines(lines: Partial<Line>[], words: Word[]): Normalize
   }
 
   const keys = Object.keys(mapping);
-  const pattern = keys.length > 0 ? new RegExp(keys.map((key) => RegExp.escape(key)).join('|'), 'g') : null;
+  // タグの内側（例: <soft>のsoft）を置換しないように、単語より優先してタグ全体に一致させる。
+  const pattern = keys.length > 0
+    ? new RegExp([TAG_PATTERN_SOURCE, ...keys.map((key) => RegExp.escape(key))].join('|'), 'g')
+    : null;
 
   const normalized: NormalizedLine[] = [];
 
   for (const line of lines) {
     let text = line.text?.trim();
-    if (!text) continue;
+    // 中身のないスコープタグのみの台詞は、空の台詞と同様に除外する。
+    if (!text || !removeScopedTags(text).trim()) continue;
 
     if (pattern) {
-      text = text.replace(pattern, (match) => mapping[match]);
+      // タグ自体が単語として登録されている場合は置換し、それ以外のタグはそのまま残す。
+      text = text.replace(pattern, (match) => mapping[match] ?? match);
     }
 
     const id = line.id || crypto.randomUUID();

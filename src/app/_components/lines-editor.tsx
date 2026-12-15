@@ -13,10 +13,14 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '
 import { Spinner } from '@/components/ui/spinner';
 import { useKeyBind } from '@/hooks/key-bind';
 import { fetchLineAudio, fetchVoices } from '@/lib/api.client';
+import { findTagIssues } from '@/lib/speech-tags';
 import { cn } from '@/lib/utils';
 import { useLinesExpandStore } from '@/stores/lines-expand-store';
 import { useLogs } from '@/stores/logs-store';
 import { useScriptStore } from '@/stores/script-store';
+
+import { ScopedTagMenu } from './scoped-tag-menu';
+import { SelectionPreservingInput } from './selection-preserving-input';
 
 function VoicesDatalist({ id }: Readonly<{ id: string }>) {
   const [voices, setVoices] = useState<string[]>([]);
@@ -82,6 +86,7 @@ function LineTextField({ lineId }: Readonly<{ lineId: string }>) {
   const text = useScriptStore((state) => state.script.linesById[lineId].text);
   const [prevText, setPrevText] = useState(text);
   const [value, setValue] = useState(text);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const [isLoading, setIsLoading] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
@@ -114,10 +119,14 @@ function LineTextField({ lineId }: Readonly<{ lineId: string }>) {
     },
   });
 
+  // 入力途中のタグに反応しないように、確定済みのテキストを検証する。
+  const errors = findTagIssues(text).map((message) => ({ message }));
+
   return (
     <Field className='flex-6 min-w-120'>
       <ButtonGroup>
-        <Input
+        <SelectionPreservingInput
+          ref={inputRef}
           placeholder='台詞テキスト'
           value={value}
           onChange={(e) => {
@@ -130,6 +139,15 @@ function LineTextField({ lineId }: Readonly<{ lineId: string }>) {
             setIsFocused(false);
             updateText();
           }}
+          aria-invalid={!!errors.length}
+        />
+        <ScopedTagMenu
+          inputRef={inputRef}
+          value={value}
+          isInputFocused={isFocused}
+          onChange={(newText) => {
+            useScriptStore.getState().updateLineField(lineId, 'text', newText);
+          }}
         />
         <Button
           title='この台詞の音声を生成する'
@@ -141,6 +159,7 @@ function LineTextField({ lineId }: Readonly<{ lineId: string }>) {
           {isLoading ? <Spinner /> : <Play />}
         </Button>
       </ButtonGroup>
+      <FieldError errors={errors} />
     </Field>
   );
 }
@@ -367,7 +386,7 @@ const LineEditor = memo(function LineEditor({ lineId, index, voicesDatalistId }:
       </div>
 
       <div className='flex-1 flex flex-col gap-2'>
-        <div className='flex flex-wrap items-center gap-2'>
+        <div className='flex flex-wrap items-start gap-2'>
           <LineVoiceField lineId={lineId} datalistId={voicesDatalistId} />
           <LineTextField lineId={lineId} />
         </div>

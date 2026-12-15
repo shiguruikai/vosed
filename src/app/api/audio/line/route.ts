@@ -32,6 +32,15 @@ export const POST = withErrorHandler(async (request) => {
     parsed.data.words,
   )[0];
 
+  if (!line) {
+    return createErrorResponse({
+      status: 400,
+      title: 'Invalid Payload',
+      detail: '台詞テキストが空です。',
+      instance: request.url,
+    });
+  }
+
   line.file = await generateLineAudioFile(line);
 
   return NextResponse.json({ file: getOutputRelativeUrl(line.file) });

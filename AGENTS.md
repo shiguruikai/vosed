@@ -5,6 +5,7 @@
 ```
 .
 ├── .env.example                       # 環境変数の設定例
+├── .gitattributes                     # gitの属性設定（改行コードをLFに統一）
 ├── .gitignore                         # gitの無視ルール
 ├── AGENTS.md                          # AIエージェントへの指示
 ├── components.json                    # shadcn/uiの設定ファイル

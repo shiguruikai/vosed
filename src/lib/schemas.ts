@@ -12,23 +12,26 @@ export const JsonStringSchema = z.string().transform((str, ctx) => {
   }
 });
 
+/**
+ * YAMLで値が省略された場合（null）に、文字列の「null」や数値の0に変換せず、デフォルト値にする。
+ */
+const nullAsDefault = <T extends z.ZodType>(schema: T) => z.preprocess((v) => v ?? undefined, schema);
+
 export const WordSchema = z.object({
   id: z.preprocess(() => crypto.randomUUID(), z.string().default('')),
-  word: z.coerce.string().default(''),
-  reading: z.coerce.string().default(''),
+  word: nullAsDefault(z.coerce.string().default('')),
+  reading: nullAsDefault(z.coerce.string().default('')),
 });
 
 export const LineSchema = z.object({
   id: z.preprocess(
-    (v) => v === '' ? undefined : v,
+    (v) => v === '' || v === null ? undefined : v,
     z.coerce.string().default(() => crypto.randomUUID()),
   ),
-  // 空欄（null）は、文字列の「null」に変換せずデフォルト値にする。
-  voice: z.preprocess((v) => v ?? undefined, z.coerce.string().default('')),
-  text: z.coerce.string().default(''),
-  speed: z.coerce.number().default(1),
-  // 空欄（null）は、0に変換せずデフォルト値にする。
-  seed: z.preprocess((v) => v ?? undefined, z.coerce.number().default(-1)),
+  voice: nullAsDefault(z.coerce.string().default('')),
+  text: nullAsDefault(z.coerce.string().default('')),
+  speed: nullAsDefault(z.coerce.number().default(1)),
+  seed: nullAsDefault(z.coerce.number().default(-1)),
   file: z.preprocess((v) => v === '' ? null : v, z.coerce.string().nullable().default(null)),
 });
 

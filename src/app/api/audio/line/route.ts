@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 
+import { getSettings } from '@/lib/env.server';
 import { JsonStringSchema, LineAudioRequestSchema } from '@/lib/schemas';
 import { createErrorResponse, withErrorHandler } from '@/lib/utils.server';
 
@@ -37,6 +38,16 @@ export const POST = withErrorHandler(async (request) => {
       status: 400,
       title: 'Invalid Payload',
       detail: '台詞テキストが空です。',
+      instance: request.url,
+    });
+  }
+
+  // ディレクトリトラバーサル対策
+  if (!line.file.startsWith(getSettings().outputDir)) {
+    return createErrorResponse({
+      status: 400,
+      title: 'Invalid Payload',
+      detail: '不正なファイルパスが含まれています。',
       instance: request.url,
     });
   }

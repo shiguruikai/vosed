@@ -109,7 +109,8 @@ export async function concatAudioFiles(inputFiles: string[], outputFile: string)
   );
 
   const filesTextContent = inputFiles
-    .map((p) => `file '${path.resolve(p)}'`)
+    // シングルクォーテーションは、ffmpegの仕様に従ってエスケープする。
+    .map((p) => `file '${path.resolve(p).replaceAll('\'', '\'\\\'\'')}'`)
     .join('\n');
 
   await fs.writeFile(filesTextPath, filesTextContent, 'utf-8');

@@ -12,10 +12,12 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { Spinner } from '@/components/ui/spinner';
+import { useDraftValue } from '@/hooks/draft-value';
 import { useKeyBind } from '@/hooks/key-bind';
 import { fetchLineAudio, fetchVoices } from '@/lib/api.client';
 import { findTagIssues } from '@/lib/speech-tags';
 import { cn } from '@/lib/utils';
+import { commitFocusedInput } from '@/lib/utils.client';
 import { useLinesExpandStore } from '@/stores/lines-expand-store';
 import { useLogs } from '@/stores/logs-store';
 import { useScriptStore } from '@/stores/script-store';
@@ -286,6 +288,7 @@ function LineSeedField({ lineId }: Readonly<{ lineId: string }>) {
 
 function LineAudioFileField({ lineId }: Readonly<{ lineId: string }>) {
   const file = useScriptStore((state) => state.script.linesById[lineId].file ?? '');
+  const [value, setValue] = useDraftValue(file);
 
   return (
     <Field className='flex-3 min-w-90'>
@@ -293,10 +296,12 @@ function LineAudioFileField({ lineId }: Readonly<{ lineId: string }>) {
       <InputGroup>
         <InputGroupInput
           placeholder='例: output.wav'
-          key={file}
-          defaultValue={file}
-          onBlur={(e) => {
-            useScriptStore.getState().updateLineField(lineId, 'file', e.target.value || null);
+          value={value}
+          onChange={(e) => {
+            setValue(e.target.value);
+          }}
+          onBlur={() => {
+            useScriptStore.getState().updateLineField(lineId, 'file', value || null);
           }}
         />
         <InputGroupAddon align='inline-end'>
@@ -359,8 +364,23 @@ const LineEditor = memo(function LineEditor({ lineId, index, voices }: Readonly<
 
   const [isFocused, setIsFocused] = useState(false);
 
-  useKeyBind({ keys: 'Ctrl+Shift+ArrowUp', disabled: !isFocused, action: () => moveUpLine(lineId) });
-  useKeyBind({ keys: 'Ctrl+Shift+ArrowDown', disabled: !isFocused, action: () => moveDownLine(lineId) });
+  // 入力、移動の順に履歴へ残るように、入力中の内容を確定してから移動する。
+  useKeyBind({
+    keys: 'Ctrl+Shift+ArrowUp',
+    disabled: !isFocused,
+    action: () => {
+      commitFocusedInput();
+      moveUpLine(lineId);
+    },
+  });
+  useKeyBind({
+    keys: 'Ctrl+Shift+ArrowDown',
+    disabled: !isFocused,
+    action: () => {
+      commitFocusedInput();
+      moveDownLine(lineId);
+    },
+  });
 
   const insertLine = useScriptStore((state) => state.insertLine);
   const moveUpLine = useScriptStore((state) => state.moveUpLine);

@@ -1,5 +1,7 @@
 import 'client-only';
 
+import { flushSync } from 'react-dom';
+
 export function openFileDialog(multiple: false, accept?: string): Promise<File | null>;
 export function openFileDialog(multiple: true, accept?: string): Promise<File[] | null>;
 export function openFileDialog(multiple: boolean, accept = ''): Promise<any> {
@@ -43,4 +45,23 @@ export function saveAsFile(content: BlobPart, filename: string, type: string) {
 
 export function saveAsYamlFile(content: BlobPart, filename: string) {
   return saveAsFile(content, filename, 'text/yaml;charset=utf-8;');
+}
+
+/**
+ * 入力中の内容を確定する。
+ *
+ * 入力欄の内容はフォーカスが外れたときに台本へ反映されるため、一時的にフォーカスを外す。
+ */
+export function commitFocusedInput() {
+  const element = document.activeElement;
+  if (!(element instanceof HTMLInputElement)) return;
+
+  const { scrollLeft } = element;
+
+  // 確定した直後に元に戻す場合でも入力欄の表示が更新されるように、同期的に描画する。
+  flushSync(() => element.blur());
+
+  // 画面と入力欄のスクロール位置を維持する。
+  element.focus({ preventScroll: true });
+  element.scrollLeft = scrollLeft;
 }

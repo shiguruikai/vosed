@@ -5,7 +5,7 @@ import { createContext, ReactNode, useState } from 'react';
 import { useStore } from 'zustand';
 
 import { useKeyBind, UseKeyBindProps } from '@/hooks/key-bind';
-import { openYamlFileDialog, saveAsYamlFile } from '@/lib/utils.client';
+import { commitFocusedInput, openYamlFileDialog, saveAsYamlFile } from '@/lib/utils.client';
 import { useActiveTab } from '@/stores/active-tab-store';
 import { CommandConfigsStore, createCommandConfigsStore } from '@/stores/command-configs-store';
 import { useLogs } from '@/stores/logs-store';
@@ -15,8 +15,15 @@ import { CommandPalette } from './commands-palette';
 
 export const CommandsContext = createContext<CommandConfigsStore | null>(null);
 
-function KeyBind(props: UseKeyBindProps) {
-  useKeyBind(props);
+// 入力中の内容を確定してから、アクションを実行するキーバインド
+function KeyBind({ action, ...props }: UseKeyBindProps) {
+  useKeyBind({
+    ...props,
+    action: (event) => {
+      commitFocusedInput();
+      action(event);
+    },
+  });
   return null;
 }
 
@@ -24,10 +31,6 @@ export function CommandsProvider({ children }: Readonly<{ children: ReactNode }>
   const { setTheme } = useTheme();
   const addLog = useLogs.getState().addLog;
   const setActiveTab = useActiveTab((state) => state.setActiveTab);
-
-  useKeyBind({ keys: 'alt+1', action: () => setActiveTab('editor') });
-  useKeyBind({ keys: 'alt+2', action: () => setActiveTab('lines') });
-  useKeyBind({ keys: 'alt+3', action: () => setActiveTab('words') });
 
   const [commandsStore] = useState(() => createCommandConfigsStore({
     commands: {
@@ -102,12 +105,11 @@ export function CommandsProvider({ children }: Readonly<{ children: ReactNode }>
           if (!file) return;
 
           try {
-            const reassignedCount = useScriptStore.getState().loadYaml(await file.text());
+            const reassignedCount = useScriptStore.getState().loadYaml(await file.text(), file.name);
             addLog('info', `選択したファイル ${file.name} を正常に読み込みました。`);
             if (reassignedCount > 0) {
               addLog('info', `IDが重複していた${reassignedCount}件の台詞に、新しいIDを割り当てました。`);
             }
-            useScriptStore.getState().setFilename(file.name);
           } catch (e) {
             const message = e instanceof Error ? e.message : String(e);
             addLog('error', `選択したファイル ${file.name} の読み込みに失敗しました。${message}`);
@@ -163,6 +165,9 @@ export function CommandsProvider({ children }: Readonly<{ children: ReactNode }>
 
   return (
     <CommandsContext value={commandsStore}>
+      <KeyBind keys='alt+1' action={() => setActiveTab('editor')} />
+      <KeyBind keys='alt+2' action={() => setActiveTab('lines')} />
+      <KeyBind keys='alt+3' action={() => setActiveTab('words')} />
       {Object.entries(commands).map(([id, command]) => (
         (command.shortcut
           && (

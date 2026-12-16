@@ -56,6 +56,7 @@
     ├── components/                    # 共通コンポーネント
     │   └── ui/                        # shadcn/uiで追加した各種コードを少しだけカスタマイズ ※ファイル数が多いため詳細は省略
     ├── hooks/                         # 共通フック
+    │   ├── draft-value.ts             # 入力中の値の保持
     │   └── key-bind.ts                # キーバインドの登録
     ├── lib/                           # 共通ロジック
     │   ├── api.client.ts              # Route HandlersのWeb APIを呼び出す関数（client-only）

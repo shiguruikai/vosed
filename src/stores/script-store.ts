@@ -17,7 +17,7 @@ type ScriptState = Readonly<{
   setFilename: (filename: string) => void;
   setScript: (script: Script) => void;
   /** @returns IDが重複していたため、新しいIDを割り当てた台詞の件数 */
-  loadYaml: (content: string) => number;
+  loadYaml: (content: string, filename?: string) => number;
   getYaml: () => string;
   getYamlWithoutId: () => string;
   getScript: () => Script;
@@ -129,7 +129,7 @@ export const useScriptStore = create<ScriptState>()(
         state.script.linesById = Object.fromEntries(script.lines.map((l) => [l.id, l]));
       }),
 
-    loadYaml: (content) => {
+    loadYaml: (content, filename) => {
       const loaded = parseYaml(content) as any;
 
       const parsed = ScriptSchema.safeParse({
@@ -146,6 +146,9 @@ export const useScriptStore = create<ScriptState>()(
       const { lines, reassignedCount } = ensureUniqueLineIds(parsed.data.lines);
 
       set((state) => {
+        // ファイルを開く操作を1回で元に戻せるように、ファイル名も同時に更新する。
+        if (filename !== undefined) state.filename = filename;
+
         state.script.words = words;
         state.script.lineIds = lines.map((l) => l.id);
         state.script.linesById = Object.fromEntries(lines.map((l) => [l.id, l]));
@@ -272,5 +275,9 @@ export const useScriptStore = create<ScriptState>()(
       }),
   })), {
     limit: PAST_LIMIT,
+    // 台本とファイル名のどちらも更新されていない場合は、履歴を追加しない。
+    // ⇒ 入力欄のフォーカスが外れただけで、履歴が増えたり、やり直しの履歴が消えたりするのを防ぐ。
+    // NOTE: 台本は参照で比較するため、YAMLを読み込んだ場合は、内容が同じでも履歴を追加する。
+    equality: (past, current) => past.script === current.script && past.filename === current.filename,
   }),
 );

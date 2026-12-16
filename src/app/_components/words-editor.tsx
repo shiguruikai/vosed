@@ -6,28 +6,33 @@ import { memo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useDraftValue } from '@/hooks/draft-value';
 import { Word } from '@/lib/schemas';
 import { useScriptStore } from '@/stores/script-store';
 
 function WordCell({ wordId, word }: Readonly<{ wordId: string; word: string }>) {
+  const [value, setValue] = useDraftValue(word);
+
   return (
     <TableCell>
       <Input
-        key={word}
-        defaultValue={word}
-        onBlur={(e) => useScriptStore.getState().updateWordField(wordId, 'word', e.target.value)}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={() => useScriptStore.getState().updateWordField(wordId, 'word', value)}
       />
     </TableCell>
   );
 }
 
 function ReadingCell({ wordId, reading }: Readonly<{ wordId: string; reading: string }>) {
+  const [value, setValue] = useDraftValue(reading);
+
   return (
     <TableCell>
       <Input
-        key={reading}
-        defaultValue={reading}
-        onBlur={(e) => useScriptStore.getState().updateWordField(wordId, 'reading', e.target.value)}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={() => useScriptStore.getState().updateWordField(wordId, 'reading', value)}
       />
     </TableCell>
   );

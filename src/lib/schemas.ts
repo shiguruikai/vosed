@@ -28,7 +28,7 @@ export const LineSchema = z.object({
   speed: z.coerce.number().default(1),
   // 空欄（null）は、0に変換せずデフォルト値にする。
   seed: z.preprocess((v) => v ?? undefined, z.coerce.number().default(-1)),
-  file: z.coerce.string().nullable().default(null),
+  file: z.preprocess((v) => v === '' ? null : v, z.coerce.string().nullable().default(null)),
 });
 
 export const ScriptSchema = z.object({

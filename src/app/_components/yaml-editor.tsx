@@ -8,11 +8,27 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { Input } from '@/components/ui/input';
+import { useDraftValue } from '@/hooks/draft-value';
 import { SCOPED_TAGS } from '@/lib/speech-tags';
 import { cn } from '@/lib/utils';
 import { saveAsYamlFile } from '@/lib/utils.client';
 import { useLogs } from '@/stores/logs-store';
 import { useScriptStore } from '@/stores/script-store';
+
+function FilenameInput() {
+  const filename = useScriptStore((state) => state.filename);
+  const [value, setValue] = useDraftValue(filename);
+
+  return (
+    <Input
+      placeholder='ファイル名'
+      value={value}
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={() => useScriptStore.getState().setFilename(value)}
+      className='min-w-30'
+    />
+  );
+}
 
 export function YamlEditor() {
   const { resolvedTheme } = useTheme();
@@ -75,14 +91,12 @@ export function YamlEditor() {
 
       const file = files[0];
 
-      setFilename(file.name);
-
       const content = await file.text();
       editor.setValue(content);
 
       addLog('info', `ファイル ${file.name} の内容をエディタに入力しました。`);
 
-      loadYamlFromEditor();
+      loadYamlFromEditor(file.name);
     };
 
     // イベントリスナーの登録
@@ -130,16 +144,19 @@ export function YamlEditor() {
     });
   };
 
-  const loadYamlFromEditor = () => {
+  const loadYamlFromEditor = (newFilename?: string) => {
     if (!editorRef.current) return;
 
     try {
-      const reassignedCount = loadYaml(editorRef.current.getValue());
+      const reassignedCount = loadYaml(editorRef.current.getValue(), newFilename);
       addLog('info', 'エディタの内容を読み込みました。');
       if (reassignedCount > 0) {
         addLog('info', `IDが重複していた${reassignedCount}件の台詞に、新しいIDを割り当てました。`);
       }
     } catch (e) {
+      // エディタにはファイルの内容が入力済みのため、読み込みに失敗してもファイル名は更新する。
+      if (newFilename !== undefined) setFilename(newFilename);
+
       const message = e instanceof Error ? e.message : String(e);
       addLog('error', `エディタの内容の読み込みに失敗しました。: ${message}`);
     }
@@ -206,18 +223,13 @@ export function YamlEditor() {
       </div>
 
       <div className='p-2 flex flex-wrap items-center gap-x-4 gap-y-2'>
-        <Button onClick={loadYamlFromEditor} className='flex-3 min-w-50'>
+        <Button onClick={() => loadYamlFromEditor()} className='flex-3 min-w-50'>
           <Check data-icon='inline-start' />
           エディタの内容を読み込む
         </Button>
 
         <ButtonGroup className='flex-1'>
-          <Input
-            placeholder='ファイル名'
-            value={filename}
-            onChange={(e) => setFilename(e.target.value)}
-            className='min-w-30'
-          />
+          <FilenameInput />
           <Button
             title='ファイルとしてダウンロード'
             size='icon'

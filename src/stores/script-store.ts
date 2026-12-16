@@ -1,4 +1,4 @@
-import yaml from 'js-yaml';
+import { CORE_SCHEMA, dump, loadAll, mergeTag } from 'js-yaml';
 import { temporal } from 'zundo';
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
@@ -37,7 +37,21 @@ type ScriptState = Readonly<{
 // 履歴の最大保存数
 const PAST_LIMIT = 100;
 
+// js-yaml v5のデフォルトスキーマではマージキー（<<）が無効なため、有効にする。
+const YAML_LOAD_SCHEMA = CORE_SCHEMA.withTags(mergeTag);
+
 const createEmptyLine = () => LineSchema.parse({});
+
+const parseYaml = (content: string): unknown => {
+  // load()は空の入力（コメントのみを含む）で例外をスローするため、loadAll()を使用する。
+  const documents = loadAll(content, { schema: YAML_LOAD_SCHEMA });
+
+  if (documents.length > 1) {
+    throw new Error('Invalid Yaml: expected a single document, but found more');
+  }
+
+  return documents[0];
+};
 
 const convertToYaml = (state: ScriptState, { excludeId }: { excludeId: boolean }) => {
   const lines = state.script.lineIds.map((id) => state.script.linesById[id]);
@@ -58,7 +72,7 @@ const convertToYaml = (state: ScriptState, { excludeId }: { excludeId: boolean }
 
   const cleanWords = state.script.words.map(({ id, ...rest }) => rest);
 
-  return yaml.dump(
+  return dump(
     {
       words: cleanWords,
       lines: cleanLines,
@@ -90,7 +104,7 @@ export const useScriptStore = create<ScriptState>()(
       }),
 
     loadYaml: (content) => set((state) => {
-      const loaded = yaml.load(content) as any;
+      const loaded = parseYaml(content) as any;
 
       const parsed = ScriptSchema.safeParse({
         words: loaded?.words?.map(({ id, ...rest }: any) => rest),
@@ -225,8 +239,7 @@ export const useScriptStore = create<ScriptState>()(
       set((state) => {
         state.script.words.sort((a, b) => compareJapaneseNumeric(a.word, b.word));
       }),
-  })),
-  {
+  })), {
     limit: PAST_LIMIT,
   }),
 );

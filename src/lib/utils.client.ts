@@ -18,8 +18,7 @@ export function openFileDialog(multiple: boolean, accept = ''): Promise<any> {
       } else {
         resolve(null);
       }
-    },
-    { once: true });
+    }, { once: true });
 
     input.click();
   });

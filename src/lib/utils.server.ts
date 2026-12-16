@@ -115,10 +115,10 @@ export function withSSE<T>(handler: (request: NextRequest) => AsyncIterator<T>):
   };
 }
 
-export type RangeParseResult
-  = | { type: 'satisfiable'; start: number; end: number }
-    | { type: 'invalid' }
-    | { type: 'unsatisfiable' };
+export type RangeParseResult =
+  | { type: 'satisfiable'; start: number; end: number }
+  | { type: 'invalid' }
+  | { type: 'unsatisfiable' };
 
 export function parseRange(header: string, size: number): RangeParseResult {
   if (!Number.isSafeInteger(size) || size < 0) return { type: 'invalid' };

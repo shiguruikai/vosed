@@ -120,9 +120,12 @@ export async function concatAudioFiles(inputFiles: string[], outputFile: string)
 
     const args = [
       '-y',
-      '-f', 'concat',
-      '-safe', '0',
-      '-i', filesTextPath,
+      '-f',
+      'concat',
+      '-safe',
+      '0',
+      '-i',
+      filesTextPath,
       ...codecArgs,
       outputFile,
     ];

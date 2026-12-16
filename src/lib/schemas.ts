@@ -104,8 +104,8 @@ export type FullAudioSSEDataError = {
   message: string;
 };
 
-export type FullAudioSSEData
-  = | FullAudioSSEDataInfo
-    | FullAudioSSEDataProgress
-    | FullAudioSSEDataSuccess
-    | FullAudioSSEDataError;
+export type FullAudioSSEData =
+  | FullAudioSSEDataInfo
+  | FullAudioSSEDataProgress
+  | FullAudioSSEDataSuccess
+  | FullAudioSSEDataError;

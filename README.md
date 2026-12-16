@@ -128,7 +128,7 @@ words:
 
 # 台詞の定義
 lines:
-  - voice: none # ボイスID（noneの場合は参照音声なし）
+  - voice: none # ボイスID（noneまたは空欄の場合は参照音声なし）
     text: こんにちは。サンプルです。
 
   # スコープタグを使用した例

@@ -57,7 +57,7 @@ function LineVoiceField({ lineId, voices }: Readonly<{ lineId: string; voices: s
         }}
       >
         <ComboboxInput
-          placeholder='話者'
+          placeholder='話者（none）'
           onBlur={(e) => updateVoice(e.target.value)}
           onKeyDown={(e) => {
             // 台詞行を移動するキーバインド（Ctrl+Shift+矢印キー）で、メニューが開かないようにする。
@@ -81,7 +81,7 @@ const generateLineAudio = async (lineId: string) => {
 
   const line = script.linesById[lineId];
 
-  addLog('info', `台詞の音声合成を開始: [${line.voice}] ${line.text}`);
+  addLog('info', `台詞の音声合成を開始: [${line.voice.trim() || 'none'}] ${line.text}`);
 
   try {
     const res = await fetchLineAudio({

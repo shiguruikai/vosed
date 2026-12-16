@@ -23,7 +23,8 @@ export const LineSchema = z.object({
     (v) => v === '' ? undefined : v,
     z.coerce.string().default(() => crypto.randomUUID()),
   ),
-  voice: z.coerce.string().default(''),
+  // 空欄（null）は、文字列の「null」に変換せずデフォルト値にする。
+  voice: z.preprocess((v) => v ?? undefined, z.coerce.string().default('')),
   text: z.coerce.string().default(''),
   speed: z.coerce.number().default(1),
   // 空欄（null）は、0に変換せずデフォルト値にする。
@@ -38,7 +39,7 @@ export const ScriptSchema = z.object({
 
 export const LineAudioRequestSchema = z.object({
   id: z.string().optional().default(() => crypto.randomUUID()),
-  voice: z.string().min(1),
+  voice: z.string(),
   text: z.string().min(1),
   speed: z.number().min(0.25).max(4).default(1),
   seed: z.number().min(-1).max(Number.MAX_SAFE_INTEGER).default(-1),

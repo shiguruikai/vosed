@@ -50,7 +50,7 @@ export function normalizeLines(lines: Partial<Line>[], words: Word[]): Normalize
     const speed = line.speed ?? 1;
 
     let seed = line.seed;
-    if (!seed || seed < 0) {
+    if (seed === undefined || seed < 0) {
       seed = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER);
     }
 

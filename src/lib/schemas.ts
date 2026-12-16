@@ -26,7 +26,8 @@ export const LineSchema = z.object({
   voice: z.coerce.string().default(''),
   text: z.coerce.string().default(''),
   speed: z.coerce.number().default(1),
-  seed: z.coerce.number().default(-1),
+  // 空欄（null）は、0に変換せずデフォルト値にする。
+  seed: z.preprocess((v) => v ?? undefined, z.coerce.number().default(-1)),
   file: z.coerce.string().nullable().default(null),
 });
 

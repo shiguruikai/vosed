@@ -11,6 +11,7 @@
 ├── components.json                    # shadcn/uiの設定ファイル
 ├── eslint.config.mjs                  # ESLintの設定ファイル
 ├── LICENSE                            # ライセンスファイル（MIT）
+├── mise.toml                          # miseの設定ファイル（Node.jsとpnpmのバージョンを固定）
 ├── next-env.d.ts                      # Next.jsのTypeScript宣言ファイル
 ├── next.config.ts                     # Next.jsの設定ファイル
 ├── package.json                       # プロジェクトの依存関係とスクリプト

@@ -2,6 +2,16 @@
   "name": "vosed",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "pnpm": "12.x"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.x",
+      "onFail": "error"
+    }
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -38,7 +48,7 @@
     "@stylistic/eslint-plugin": "6.1.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/mime-types": "^3.0.1",
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "babel-plugin-react-compiler": "^1.0.0",

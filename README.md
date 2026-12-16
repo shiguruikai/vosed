@@ -30,8 +30,9 @@
 
 ### 1. 前提条件
 
-- **Node.js**: 24.x
-- **pnpm**: 11.x
+- **Node.js**: 26.x
+- **pnpm**: 12.x
+  - [mise](https://mise.jdx.dev/)を使用する場合、Node.jsとpnpmは`mise install`でインストールできる。
 - **FFmpeg**（台本全体の音声合成時に、各台詞の音声ファイルを結合するのに使用する。）
 - **go-task**（または[Taskfile.yaml](./Taskfile.yaml)に記述されたコマンドを手動実行）
 - **Irodori-TTS-Server**（または互換性のある音声合成APIサーバー）
@@ -228,6 +229,7 @@ flowchart LR
 ├── components.json                    # shadcn/uiの設定ファイル
 ├── eslint.config.mjs                  # ESLintの設定ファイル
 ├── LICENSE                            # ライセンスファイル（MIT）
+├── mise.toml                          # miseの設定ファイル（Node.jsとpnpmのバージョンを固定）
 ├── next-env.d.ts                      # Next.jsのTypeScript宣言ファイル
 ├── next.config.ts                     # Next.jsの設定ファイル
 ├── package.json                       # プロジェクトの依存関係とスクリプト

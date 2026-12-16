@@ -14,7 +14,7 @@ export const POST = withErrorHandler(withSSE<FullAudioSSEData>(async function* (
 
     const lines = normalizeLines(parsed.lines, parsed.words);
 
-    if (!parsed.lines.length) {
+    if (!lines.length) {
       yield {
         status: 'error',
         message: '台詞が1つも含まれていません。',

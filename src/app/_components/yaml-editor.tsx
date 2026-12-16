@@ -134,8 +134,11 @@ export function YamlEditor() {
     if (!editorRef.current) return;
 
     try {
-      loadYaml(editorRef.current.getValue());
+      const reassignedCount = loadYaml(editorRef.current.getValue());
       addLog('info', 'エディタの内容を読み込みました。');
+      if (reassignedCount > 0) {
+        addLog('info', `IDが重複していた${reassignedCount}件の台詞に、新しいIDを割り当てました。`);
+      }
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       addLog('error', `エディタの内容の読み込みに失敗しました。: ${message}`);

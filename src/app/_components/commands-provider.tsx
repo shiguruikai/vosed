@@ -102,8 +102,11 @@ export function CommandsProvider({ children }: Readonly<{ children: ReactNode }>
           if (!file) return;
 
           try {
-            useScriptStore.getState().loadYaml(await file.text());
+            const reassignedCount = useScriptStore.getState().loadYaml(await file.text());
             addLog('info', `選択したファイル ${file.name} を正常に読み込みました。`);
+            if (reassignedCount > 0) {
+              addLog('info', `IDが重複していた${reassignedCount}件の台詞に、新しいIDを割り当てました。`);
+            }
             useScriptStore.getState().setFilename(file.name);
           } catch (e) {
             const message = e instanceof Error ? e.message : String(e);

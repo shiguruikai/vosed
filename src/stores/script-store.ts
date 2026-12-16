@@ -16,7 +16,8 @@ type ScriptState = Readonly<{
 
   setFilename: (filename: string) => void;
   setScript: (script: Script) => void;
-  loadYaml: (content: string) => void;
+  /** @returns IDが重複していたため、新しいIDを割り当てた台詞の件数 */
+  loadYaml: (content: string) => number;
   getYaml: () => string;
   getYamlWithoutId: () => string;
   getScript: () => Script;
@@ -51,6 +52,31 @@ const parseYaml = (content: string): unknown => {
   }
 
   return documents[0];
+};
+
+/**
+ * IDが重複している場合、2つ目以降の台詞に新しいIDを割り当てる。
+ * 音声ファイルも同じ場合は、別の台詞の音声が使われないように未生成の状態に戻す。
+ */
+const ensureUniqueLineIds = (lines: Line[]) => {
+  // 元のIDごとの、使用済みの音声ファイル
+  const usedFilesById = new Map<string, Set<string | null>>();
+  let reassignedCount = 0;
+
+  const uniqueLines = lines.map((line) => {
+    const usedFiles = usedFilesById.get(line.id);
+    if (!usedFiles) {
+      usedFilesById.set(line.id, new Set([line.file]));
+      return line;
+    }
+
+    const file = usedFiles.has(line.file) ? null : line.file;
+    usedFiles.add(line.file);
+    reassignedCount++;
+    return { ...line, id: crypto.randomUUID(), file };
+  });
+
+  return { lines: uniqueLines, reassignedCount };
 };
 
 const convertToYaml = (state: ScriptState, { excludeId }: { excludeId: boolean }) => {
@@ -103,7 +129,7 @@ export const useScriptStore = create<ScriptState>()(
         state.script.linesById = Object.fromEntries(script.lines.map((l) => [l.id, l]));
       }),
 
-    loadYaml: (content) => set((state) => {
+    loadYaml: (content) => {
       const loaded = parseYaml(content) as any;
 
       const parsed = ScriptSchema.safeParse({
@@ -116,12 +142,17 @@ export const useScriptStore = create<ScriptState>()(
         throw new Error(`Invalid Yaml: [${issue.path}] ${issue.message}`);
       }
 
-      const script = parsed.data;
+      const { words } = parsed.data;
+      const { lines, reassignedCount } = ensureUniqueLineIds(parsed.data.lines);
 
-      state.script.words = script.words;
-      state.script.lineIds = script.lines.map((l) => l.id);
-      state.script.linesById = Object.fromEntries(script.lines.map((l) => [l.id, l]));
-    }),
+      set((state) => {
+        state.script.words = words;
+        state.script.lineIds = lines.map((l) => l.id);
+        state.script.linesById = Object.fromEntries(lines.map((l) => [l.id, l]));
+      });
+
+      return reassignedCount;
+    },
 
     getYaml: () => {
       return convertToYaml(get(), { excludeId: false });

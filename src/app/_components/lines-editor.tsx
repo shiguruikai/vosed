@@ -3,10 +3,11 @@
 import { DragDropProvider } from '@dnd-kit/react';
 import { isSortable, useSortable } from '@dnd-kit/react/sortable';
 import { ArrowDown, ArrowUp, ChevronDownIcon, ChevronUpIcon, Dices, Play, Plus, Trash2, X } from 'lucide-react';
-import { FocusEvent, memo, useEffect, useId, useRef, useState } from 'react';
+import { FocusEvent, memo, useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
+import { Combobox, ComboboxContent, ComboboxInput, ComboboxItem, ComboboxList } from '@/components/ui/combobox';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
@@ -22,35 +23,52 @@ import { useScriptStore } from '@/stores/script-store';
 import { ScopedTagMenu } from './scoped-tag-menu';
 import { SelectionPreservingInput } from './selection-preserving-input';
 
-function VoicesDatalist({ id }: Readonly<{ id: string }>) {
-  const [voices, setVoices] = useState<string[]>([]);
-
-  useEffect(() => {
-    fetchVoices().then((voices) => setVoices(voices));
-  }, []);
-
-  return (
-    <datalist id={id}>
-      {voices.map((voice) => <option key={voice} value={voice} />,
-      )}
-    </datalist>
-  );
-}
-
-function LineVoiceField({ lineId, datalistId }: Readonly<{ lineId: string; datalistId: string }>) {
+function LineVoiceField({ lineId, voices }: Readonly<{ lineId: string; voices: string[] }>) {
   const voice = useScriptStore((state) => state.script.linesById[lineId].voice);
+  const [prevVoice, setPrevVoice] = useState(voice);
+  const [value, setValue] = useState(voice);
+
+  if (voice !== prevVoice) {
+    setPrevVoice(voice);
+    setValue(voice);
+  }
+
+  const updateVoice = (newVoice: string) => {
+    // 候補の選択後にフォーカスが外れたとき、編集履歴が重複しないようにする。
+    if (newVoice === voice) return;
+    useScriptStore.getState().updateLineField(lineId, 'voice', newVoice);
+  };
 
   return (
     <Field className='flex-1 min-w-40'>
-      <Input
-        placeholder='話者'
-        list={datalistId}
-        key={voice}
-        defaultValue={voice}
-        onBlur={(e) => {
-          useScriptStore.getState().updateLineField(lineId, 'voice', e.target.value);
+      <Combobox
+        items={voices}
+        value={voice}
+        onValueChange={(newVoice, { reason }) => {
+          if (reason === 'item-press') updateVoice(newVoice ?? '');
         }}
-      />
+        inputValue={value}
+        onInputValueChange={(newValue, { reason }) => {
+          // NOTE: Comboboxは、候補にない入力値を閉じたときに元に戻し、閉じた状態のEscキーで消去する。
+          //       候補にない話者も入力できるように、ユーザーによる入力と候補の選択のみ反映する。
+          if (reason === 'input-change' || reason === 'item-press') setValue(newValue);
+        }}
+      >
+        <ComboboxInput
+          placeholder='話者'
+          onBlur={(e) => updateVoice(e.target.value)}
+          onKeyDown={(e) => {
+            // 台詞行を移動するキーバインド（Ctrl+Shift+矢印キー）で、メニューが開かないようにする。
+            if (e.ctrlKey) e.preventBaseUIHandler();
+          }}
+        />
+        {/* 一致する候補がない場合は、メニューを表示しない。 */}
+        <ComboboxContent className='data-empty:hidden'>
+          <ComboboxList>
+            {(item: string) => <ComboboxItem key={item} value={item}>{item}</ComboboxItem>}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
     </Field>
   );
 }
@@ -316,10 +334,10 @@ function LineAudio({ lineId }: Readonly<{ lineId: string }>) {
 type LineEditorProps = {
   lineId: string;
   index: number;
-  voicesDatalistId: string;
+  voices: string[];
 };
 
-const LineEditor = memo(function LineEditor({ lineId, index, voicesDatalistId }: Readonly<LineEditorProps>) {
+const LineEditor = memo(function LineEditor({ lineId, index, voices }: Readonly<LineEditorProps>) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const { ref: sortableRef, handleRef, isDragging } = useSortable({ id: lineId, index });
@@ -387,7 +405,7 @@ const LineEditor = memo(function LineEditor({ lineId, index, voicesDatalistId }:
 
       <div className='flex-1 flex flex-col gap-2'>
         <div className='flex flex-wrap items-start gap-2'>
-          <LineVoiceField lineId={lineId} datalistId={voicesDatalistId} />
+          <LineVoiceField lineId={lineId} voices={voices} />
           <LineTextField lineId={lineId} />
         </div>
 
@@ -455,15 +473,17 @@ const LineEditor = memo(function LineEditor({ lineId, index, voicesDatalistId }:
 
 export function LinesEditor() {
   const lineIds = useScriptStore((state) => state.script.lineIds);
-  const voicesDatalistId = useId();
+  const [voices, setVoices] = useState<string[]>([]);
 
   const insertLine = useScriptStore((state) => state.insertLine);
   const moveLine = useScriptStore((state) => state.moveLine);
 
+  useEffect(() => {
+    fetchVoices().then((voices) => setVoices(voices));
+  }, []);
+
   return (
     <div className='p-2 flex flex-col gap-2'>
-      <VoicesDatalist id={voicesDatalistId} />
-
       <div className='flex flex-col'>
         <DragDropProvider
           onDragEnd={(event) => {
@@ -481,7 +501,7 @@ export function LinesEditor() {
               key={lineId}
               lineId={lineId}
               index={index}
-              voicesDatalistId={voicesDatalistId}
+              voices={voices}
             />
           ))}
         </DragDropProvider>
